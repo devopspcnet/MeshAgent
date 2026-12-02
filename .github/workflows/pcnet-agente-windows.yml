@@ -1,0 +1,24 @@
+# Compila o agente Windows x64 (MeshService64.exe) com as 3 correções da tela preta, a partir de 62b206e
+# (a versão que o MeshCentral distribui hoje, release legacy-1.2.6). Roda a cada envio deste ramo ou à mão.
+name: PCNet - agente Windows corrigido
+on:
+  push:
+    branches: [pcnet-1.2.6-tela]
+  workflow_dispatch:
+jobs:
+  compilar:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Compilar MeshService64 (Release x64)
+        shell: pwsh
+        run: msbuild meshservice\MeshService-2022.vcxproj /p:Configuration=Release /p:Platform=x64 /p:SolutionDir=$env:GITHUB_WORKSPACE\ /m /v:minimal
+      - name: Tamanho e SHA384 (para o manifesto do MeshCentral)
+        shell: pwsh
+        run: Get-Item Release\MeshService64.exe | ForEach-Object { "{0} {1} {2}" -f (Get-FileHash $_ -Algorithm SHA384).Hash.ToLower(), $_.Length, $_.Name }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeshService64
+          path: Release/MeshService64.exe
+          if-no-files-found: error
